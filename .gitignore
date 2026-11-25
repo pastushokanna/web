@@ -3,4 +3,6 @@ cache/
 **/node_modules/
 **/cache/
 *.jpg
+.env
+*.pem
 !test-upload.jpg
