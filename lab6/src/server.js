@@ -112,6 +112,33 @@ app.get('/api/links/:code', async (req, res, next) => {
     }
 });
 
+app.patch('/api/links/:code', async (req, res, next) => {
+    try {
+        const { code } = req.params;
+        const { url } = req.body || {};
+
+        if (!isValidHttpUrl(url)) {
+            return res.status(400).json({ error: 'Invalid URL. Must start with http:// or https://' });
+        }
+
+        const updated = await db.oneOrNone(
+            `UPDATE links
+       SET target_url = $1
+       WHERE code = $2
+       RETURNING id, code, target_url, clicks, created_at`,
+            [url.trim(), code]
+        );
+
+        if (!updated) {
+            return res.status(404).json({ error: 'Short link not found' });
+        }
+
+        return res.status(200).json(updated);
+    } catch (err) {
+        return next(err);
+    }
+});
+
 app.get('/:code', async (req, res, next) => {
     try {
         const { code } = req.params;
