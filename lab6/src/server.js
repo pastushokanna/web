@@ -139,6 +139,26 @@ app.patch('/api/links/:code', async (req, res, next) => {
     }
 });
 
+app.delete('/api/links/:code', async (req, res, next) => {
+    try {
+        const { code } = req.params;
+        const deleted = await db.oneOrNone(
+            `DELETE FROM links
+       WHERE code = $1
+       RETURNING id`,
+            [code]
+        );
+
+        if (!deleted) {
+            return res.status(404).json({ error: 'Short link not found' });
+        }
+
+        return res.status(204).send();
+    } catch (err) {
+        return next(err);
+    }
+});
+
 app.get('/:code', async (req, res, next) => {
     try {
         const { code } = req.params;
