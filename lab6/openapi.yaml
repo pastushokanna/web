@@ -1,0 +1,203 @@
+openapi: 3.0.3
+info:
+  title: URL Shortener API
+  version: 1.0.0
+  description: REST API for creating, inspecting, redirecting, updating, and deleting short URLs.
+servers:
+  - url: http://localhost:8080
+    description: Local Docker server
+
+paths:
+  /api/links:
+    post:
+      summary: Create a short link
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateLinkRequest'
+      responses:
+        '201':
+          description: Short link created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LinkResponse'
+        '400':
+          description: Invalid URL or alias format
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Alias already exists
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+    get:
+      summary: List all short links
+      responses:
+        '200':
+          description: List of links
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/LinkResponse'
+
+  /api/links/{code}:
+    parameters:
+      - $ref: '#/components/parameters/CodeParam'
+    get:
+      summary: Get link details and statistics
+      responses:
+        '200':
+          description: Link details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LinkResponse'
+        '404':
+          description: Short link not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+    patch:
+      summary: Update target URL of a short link
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateLinkRequest'
+      responses:
+        '200':
+          description: Link updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LinkResponse'
+        '400':
+          description: Invalid target URL
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Short link not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+    delete:
+      summary: Delete a short link
+      responses:
+        '204':
+          description: Short link deleted
+        '404':
+          description: Short link not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /{code}:
+    get:
+      summary: Redirect to target URL and increment click counter
+      parameters:
+        - $ref: '#/components/parameters/CodeParam'
+      responses:
+        '302':
+          description: Redirect to target URL
+          headers:
+            Location:
+              description: Target URL to redirect to
+              schema:
+                type: string
+                format: uri
+        '404':
+          description: Short link not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+components:
+  parameters:
+    CodeParam:
+      name: code
+      in: path
+      required: true
+      schema:
+        type: string
+        minLength: 2
+        maxLength: 32
+        pattern: '^[A-Za-z0-9_-]+$'
+      description: Short code or custom alias
+
+  schemas:
+    CreateLinkRequest:
+      type: object
+      required:
+        - url
+      properties:
+        url:
+          type: string
+          format: uri
+          example: https://example.com/very/long/path
+        alias:
+          type: string
+          nullable: true
+          minLength: 2
+          maxLength: 32
+          pattern: '^[A-Za-z0-9_-]+$'
+          example: my-link
+
+    UpdateLinkRequest:
+      type: object
+      required:
+        - url
+      properties:
+        url:
+          type: string
+          format: uri
+          example: https://example.org/updated-target
+
+    LinkResponse:
+      type: object
+      required:
+        - id
+        - code
+        - target_url
+        - clicks
+        - created_at
+      properties:
+        id:
+          type: integer
+          example: 1
+        code:
+          type: string
+          example: my-link
+        target_url:
+          type: string
+          format: uri
+          example: https://example.com/very/long/path
+        clicks:
+          type: integer
+          example: 0
+        created_at:
+          type: string
+          format: date-time
+
+    ErrorResponse:
+      type: object
+      required:
+        - error
+      properties:
+        error:
+          type: string
+          example: Not found
