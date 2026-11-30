@@ -112,6 +112,27 @@ app.get('/api/links/:code', async (req, res, next) => {
     }
 });
 
+app.get('/:code', async (req, res, next) => {
+    try {
+        const { code } = req.params;
+        const updated = await db.oneOrNone(
+            `UPDATE links
+       SET clicks = clicks + 1
+       WHERE code = $1
+       RETURNING target_url`,
+            [code]
+        );
+
+        if (!updated) {
+            return res.status(404).json({ error: 'Short link not found' });
+        }
+
+        return res.redirect(302, updated.target_url);
+    } catch (err) {
+        return next(err);
+    }
+});
+
 app.use((req, res) => {
     res.status(404).json({ error: 'Not found' });
 });
