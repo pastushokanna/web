@@ -1,5 +1,9 @@
 require('dotenv').config();
+const fs = require('fs');
+const path = require('path');
 const express = require('express');
+const swaggerUi = require('swagger-ui-express');
+const YAML = require('yaml');
 const db = require('./db');
 const {
     isValidHttpUrl,
@@ -11,6 +15,10 @@ const app = express();
 const port = Number(process.env.PORT || 8080);
 
 app.use(express.json());
+
+const openApiPath = path.join(__dirname, '..', 'openapi.yaml');
+const swaggerDocument = YAML.parse(fs.readFileSync(openApiPath, 'utf8'));
+app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerDocument));
 
 app.get('/health', async (req, res) => {
 	await db.one('SELECT 1 AS ok');
